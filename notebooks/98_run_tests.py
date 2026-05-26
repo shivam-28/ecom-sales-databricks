@@ -201,6 +201,75 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %run ./_lib_transforms_orders
+
+# COMMAND ----------
+
+# MAGIC %md ## clean_orders tests
+
+# COMMAND ----------
+
+from pyspark.sql.types import DoubleType, IntegerType
+from datetime import date
+
+_BRONZE_ORD_SCHEMA = StructType([
+    StructField("Row ID", IntegerType()),
+    StructField("Order ID", StringType()),
+    StructField("Order Date", StringType()),
+    StructField("Ship Date", StringType()),
+    StructField("Ship Mode", StringType()),
+    StructField("Customer ID", StringType()),
+    StructField("Product ID", StringType()),
+    StructField("Quantity", IntegerType()),
+    StructField("Price", DoubleType()),
+    StructField("Discount", DoubleType()),
+    StructField("Profit", DoubleType()),
+    StructField("_ingested_at", TimestampType()),
+])
+
+def _bronze_order_row(row_id=1, order_id="O-1", order_date="21/8/2016",
+                    ship_date="25/8/2016", ship_mode="Standard Class",
+                    customer_id="C-1", product_id="P-1",
+                    quantity=1, price=10.0, discount=0.0, profit=2.0):
+    return (row_id, order_id, order_date, ship_date, ship_mode, customer_id,
+            product_id, quantity, price, discount, profit, datetime(2026,1,1,0,0,0))
+
+@test("clean_orders parses d/M/yyyy dates")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_order_row(order_date="21/8/2016", ship_date="25/8/2016")], _BRONZE_ORD_SCHEMA)
+    out = clean_orders(df).collect()[0]
+    assert out["order_date"] == date(2016, 8, 21), out["order_date"]
+    assert out["ship_date"] == date(2016, 8, 25), out["ship_date"]
+
+@test("clean_orders sets invalid date to NULL without crashing")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_order_row(order_date="not-a-date")], _BRONZE_ORD_SCHEMA)
+    out = clean_orders(df).collect()[0]
+    assert out["order_date"] is None, out["order_date"]
+
+@test("clean_orders rounds profit to 2 decimal places")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_order_row(profit=63.6912345)], _BRONZE_ORD_SCHEMA)
+    profit = clean_orders(df).collect()[0]["profit"]
+    assert float(profit) == 63.69, profit
+
+@test("clean_orders preserves negative profit")
+def _():
+    df = spark.createDataFrame([_bronze_order_row(profit=-14.92)], _BRONZE_ORD_SCHEMA)
+    profit = clean_orders(df).collect()[0]["profit"]
+    assert float(profit) == -14.92, profit
+
+@test("clean_orders deduplicates by row_id")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_order_row(row_id=1), _bronze_order_row(row_id=1)], _BRONZE_ORD_SCHEMA)
+    assert clean_orders(df).count() == 1
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
