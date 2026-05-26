@@ -1,5 +1,5 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false, reportUnusedImport=false
+# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # Unit test suite
 # MAGIC Run on Databricks. All fixtures built in-memory via spark.createDataFrame.
@@ -17,9 +17,6 @@
 # MAGIC %run ./_lib_dq
 
 # COMMAND ----------
-
-from pyspark.sql import functions as F
-from pyspark.sql.types import StructType, StructField, StringType, IntegerType
 
 results = []
 def test(name):
