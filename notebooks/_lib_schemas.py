@@ -7,7 +7,7 @@
 # COMMAND ----------
 
 from pyspark.sql.types import (
-    StructType, StructField, StringType, IntegerType, DoubleType, TimestampType
+    StructType, StructField, StringType, IntegerType, DoubleType,
 )
 
 # Orders.json schema (multiLine JSON array).
