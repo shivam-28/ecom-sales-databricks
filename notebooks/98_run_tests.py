@@ -458,6 +458,45 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %md ## End-to-end smoke test
+
+# COMMAND ----------
+
+@test("end-to-end: 3 orders -> enriched -> aggregate matches expected")
+def _():
+    # 3 orders across 2 customers, 2 categories, 1 year
+    orders_bronze = spark.createDataFrame([
+        (1, "O-1", "1/3/2017", "5/3/2017", "Std", "C-1", "P-1", 1, 100.0, 0.0, 10.0,
+         datetime(2026,1,1)),
+        (2, "O-2", "2/3/2017", "6/3/2017", "Std", "C-1", "P-1", 2, 200.0, 0.0, 20.0,
+         datetime(2026,1,1)),
+        (3, "O-3", "3/3/2017", "7/3/2017", "Std", "C-2", "P-2", 1, 50.0,  0.0, 5.0,
+         datetime(2026,1,1)),
+    ], _BRONZE_ORD_SCHEMA)
+    customers_bronze = spark.createDataFrame([
+        _bronze_customer_row(customer_id="C-1", customer_name="Alice"),
+        _bronze_customer_row(customer_id="C-2", customer_name="Bob"),
+    ], _BRONZE_CUST_SCHEMA)
+    products_bronze = spark.createDataFrame([
+        _bronze_product_row(product_id="P-1", category="Furniture", sub_category="Chairs"),
+        _bronze_product_row(product_id="P-2", category="Office Supplies", sub_category="Paper"),
+    ], _BRONZE_PROD_SCHEMA)
+
+    customers = clean_customers(customers_bronze)
+    products  = clean_products(products_bronze)
+    orders    = clean_orders(orders_bronze)
+    enriched  = build_enriched_orders(orders, customers, products)
+    gold      = aggregate_profit(enriched)
+
+    out = {(r["customer_id"], r["category"]): float(r["total_profit"])
+           for r in gold.collect()}
+    assert out == {
+        ("C-1", "Furniture"): 30.00,
+        ("C-2", "Office Supplies"): 5.00,
+    }, out
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
