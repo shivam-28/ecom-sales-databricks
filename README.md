@@ -52,6 +52,8 @@ A reference Databricks Workflow DAG is provided in `docs/workflow.json`.
 
 `98_run_tests` runs 29 tests covering each pure transform plus an end-to-end smoke test.
 Fixtures are built in-memory with `spark.createDataFrame`; no /dbfs reads inside tests.
+On failure, the runner surfaces each failing test name + error message in the assertion
+so failures are diagnosable from the Databricks Jobs API without opening the UI.
 
 ## Data quality findings
 
@@ -157,7 +159,7 @@ AB-10060    | Adam Bellavance | 2017       |    477.84
 
 | Table                       | Rows  | Notes                                              |
 |-----------------------------|-------|----------------------------------------------------|
-| `bronze_customers`          |   793 | 1 row dropped from source (794) — null/duplicate PK |
+| `bronze_customers`          |   793 | matches Customer.xlsx data rows (header excluded)  |
 | `bronze_orders`             | 9,994 | matches source exactly                             |
 | `bronze_products`           | 1,851 | matches source exactly                             |
 | `silver_customers`          |   793 | matches bronze                                     |
@@ -167,9 +169,9 @@ AB-10060    | Adam Bellavance | 2017       |    477.84
 
 ## Unit test results
 
-`98_run_tests` runs **30 tests**: 5 DQ helpers + 6 customer + 4 product + 5 order +
-5 enrich + 3 aggregate + 1 end-to-end smoke. All pass on Databricks Runtime 14.3 LTS
-(verified on cluster `0422-082531-meygj4h9`).
+`98_run_tests` runs **29 tests**: 5 DQ helpers + 6 customer + 4 product + 5 order +
+5 enrich + 3 aggregate + 1 end-to-end smoke. All pass on Databricks Runtime 15.4 LTS
+(verified on an existing all-purpose cluster).
 
 ## Assumptions
 
