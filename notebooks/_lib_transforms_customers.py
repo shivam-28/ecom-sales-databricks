@@ -20,6 +20,9 @@ def clean_customers(bronze_df):
     - Dedupe by customer_id.
     """
     name = F.regexp_replace(F.col("Customer Name"), r"\d+", "")
+    # Strip "dot chains" first (dots with whitespace between or around them) so
+    # corrupted names like "Ad.       ..am Hart" collapse to "Adam Hart".
+    name = F.regexp_replace(name, r"\s*\.+\s*\.+\s*", "")
     name = F.regexp_replace(name, r"\.+", "")
     name = F.regexp_replace(name, r"\s+", " ")
     name = F.trim(name)
