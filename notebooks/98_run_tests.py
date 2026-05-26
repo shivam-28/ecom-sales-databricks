@@ -503,6 +503,10 @@ def _():
 import pandas as pd
 pdf = pd.DataFrame(results, columns=["test", "status", "message"])
 display(pdf)
-failed = (pdf.status == "FAIL").sum()
-print(f"Passed: {len(pdf) - failed} / {len(pdf)}")
-if failed: raise AssertionError(f"{failed} test(s) failed")
+fails = pdf[pdf.status == "FAIL"]
+print(f"Passed: {len(pdf) - len(fails)} / {len(pdf)}")
+if len(fails) > 0:
+    failure_report = "\n".join(f"  - {r['test']}: {r['message']}" for _, r in fails.iterrows())
+    raise AssertionError(
+        f"{len(fails)} test(s) failed:\n{failure_report}"
+    )
