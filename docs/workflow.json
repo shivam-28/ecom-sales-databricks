@@ -1,0 +1,53 @@
+{
+  "name": "ecom-sales-pipeline",
+  "tasks": [
+    {
+      "task_key": "setup_schema",
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/00_setup_schema"}
+    },
+    {
+      "task_key": "bronze_customers",
+      "depends_on": [{"task_key": "setup_schema"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/10_bronze_customers"}
+    },
+    {
+      "task_key": "bronze_orders",
+      "depends_on": [{"task_key": "setup_schema"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/11_bronze_orders"}
+    },
+    {
+      "task_key": "bronze_products",
+      "depends_on": [{"task_key": "setup_schema"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/12_bronze_products"}
+    },
+    {
+      "task_key": "silver_customers",
+      "depends_on": [{"task_key": "bronze_customers"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/20_silver_customers"}
+    },
+    {
+      "task_key": "silver_products",
+      "depends_on": [{"task_key": "bronze_products"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/21_silver_products"}
+    },
+    {
+      "task_key": "silver_orders_enriched",
+      "depends_on": [
+        {"task_key": "bronze_orders"},
+        {"task_key": "silver_customers"},
+        {"task_key": "silver_products"}
+      ],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/22_silver_orders_enriched"}
+    },
+    {
+      "task_key": "gold_profit_aggregate",
+      "depends_on": [{"task_key": "silver_orders_enriched"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/30_gold_profit_aggregate"}
+    },
+    {
+      "task_key": "tests",
+      "depends_on": [{"task_key": "gold_profit_aggregate"}],
+      "notebook_task": {"notebook_path": "/Shared/ecom-sales/98_run_tests"}
+    }
+  ]
+}
