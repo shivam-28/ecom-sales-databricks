@@ -149,6 +149,58 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %run ./_lib_transforms_products
+
+# COMMAND ----------
+
+# MAGIC %md ## clean_products tests
+
+# COMMAND ----------
+
+_BRONZE_PROD_SCHEMA = StructType([
+    StructField("Product ID", StringType()),
+    StructField("Category", StringType()),
+    StructField("Sub-Category", StringType()),
+    StructField("Product Name", StringType()),
+    StructField("State", StringType()),
+    StructField("Price per product", StringType()),
+    StructField("_ingested_at", TimestampType()),
+])
+
+def _bronze_product_row(product_id: "str | None" = "P-1", category="Furniture",
+                       sub_category="Chairs", product_name="Chair", state="NY",
+                       price="10.00"):
+    return (product_id, category, sub_category, product_name, state, price,
+            datetime(2026,1,1,0,0,0))
+
+@test("clean_products replaces non-breaking space with regular space in name")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_product_row(product_name="Imation Secure+ Drive")], _BRONZE_PROD_SCHEMA)
+    name = clean_products(df).collect()[0]["product_name"]
+    assert name == "Imation Secure+ Drive", repr(name)
+
+@test("clean_products casts price preserving 3 decimals")
+def _():
+    df = spark.createDataFrame([_bronze_product_row(price="81.882")], _BRONZE_PROD_SCHEMA)
+    price = clean_products(df).collect()[0]["price_per_product"]
+    assert float(price) == 81.882, price
+
+@test("clean_products casts non-numeric price to NULL without crashing")
+def _():
+    df = spark.createDataFrame([_bronze_product_row(price="N/A")], _BRONZE_PROD_SCHEMA)
+    price = clean_products(df).collect()[0]["price_per_product"]
+    assert price is None, price
+
+@test("clean_products deduplicates by product_id")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_product_row(product_id="P-1"),
+         _bronze_product_row(product_id="P-1")], _BRONZE_PROD_SCHEMA)
+    assert clean_products(df).count() == 1
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
