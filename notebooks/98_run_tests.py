@@ -71,6 +71,84 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %run ./_lib_transforms_customers
+
+# COMMAND ----------
+
+# MAGIC %md ## clean_customers tests
+
+# COMMAND ----------
+
+from pyspark.sql.types import StructType, StructField, StringType, TimestampType
+from datetime import datetime
+
+def _bronze_customer_row(customer_id="C-1", customer_name="Jane Doe", email="JANE@x.com",
+                        phone="555-1234", address="1 Main St", segment="Consumer",
+                        country="United States", city="NYC", state="NY",
+                        postal_code="10001", region="East"):
+    return (customer_id, customer_name, email, phone, address, segment,
+            country, city, state, postal_code, region, datetime(2026,1,1,0,0,0))
+
+_BRONZE_CUST_SCHEMA = StructType([
+    StructField("Customer ID", StringType()),
+    StructField("Customer Name", StringType()),
+    StructField("email", StringType()),
+    StructField("phone", StringType()),
+    StructField("address", StringType()),
+    StructField("Segment", StringType()),
+    StructField("Country", StringType()),
+    StructField("City", StringType()),
+    StructField("State", StringType()),
+    StructField("Postal Code", StringType()),
+    StructField("Region", StringType()),
+    StructField("_ingested_at", TimestampType()),
+])
+
+@test("clean_customers strips digits from customer_name")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(customer_name="Gary567 Hansen")], _BRONZE_CUST_SCHEMA)
+    name = clean_customers(df).collect()[0]["customer_name"]
+    assert name == "Gary Hansen", name
+
+@test("clean_customers collapses dots and whitespace in name")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(customer_name="Ad.       ..am Hart")], _BRONZE_CUST_SCHEMA)
+    name = clean_customers(df).collect()[0]["customer_name"]
+    assert name == "Adam Hart", name
+
+@test("clean_customers lowercases and trims email")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(email="  Jane@EXAMPLE.com  ")], _BRONZE_CUST_SCHEMA)
+    email = clean_customers(df).collect()[0]["email"]
+    assert email == "jane@example.com", email
+
+@test("clean_customers casts phone to STRING")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(phone="7185624866")], _BRONZE_CUST_SCHEMA)
+    out = clean_customers(df).collect()[0]
+    assert out["phone"] == "7185624866", out["phone"]
+    assert isinstance(out["phone"], str), type(out["phone"])
+
+@test("clean_customers deduplicates by customer_id")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(customer_id="C-1"),
+         _bronze_customer_row(customer_id="C-1")], _BRONZE_CUST_SCHEMA)
+    assert clean_customers(df).count() == 1
+
+@test("clean_customers drops rows with null customer_id")
+def _():
+    df = spark.createDataFrame(
+        [_bronze_customer_row(customer_id=None),
+         _bronze_customer_row(customer_id="C-1")], _BRONZE_CUST_SCHEMA)
+    assert clean_customers(df).count() == 1
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
