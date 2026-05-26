@@ -1,0 +1,15 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# Databricks
+.databricks/
+
+# macOS
+.DS_Store
+
+# Local exports
+*.tmp
+/tmp/
