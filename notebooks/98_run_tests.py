@@ -270,6 +270,132 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %run ./_lib_transforms_enrich
+
+# COMMAND ----------
+
+# MAGIC %md ## build_enriched_orders tests
+
+# COMMAND ----------
+
+from pyspark.sql.types import DateType, DecimalType
+from decimal import Decimal
+
+_SILVER_ORD_SCHEMA = StructType([
+    StructField("row_id", IntegerType()),
+    StructField("order_id", StringType()),
+    StructField("order_date", DateType()),
+    StructField("ship_date", DateType()),
+    StructField("ship_mode", StringType()),
+    StructField("customer_id", StringType()),
+    StructField("product_id", StringType()),
+    StructField("quantity", IntegerType()),
+    StructField("price", DecimalType(12,2)),
+    StructField("discount", DecimalType(5,4)),
+    StructField("profit", DecimalType(12,2)),
+    StructField("_ingested_at", TimestampType()),
+])
+
+_SILVER_CUST_SCHEMA = StructType([
+    StructField("customer_id", StringType()),
+    StructField("customer_name", StringType()),
+    StructField("email", StringType()),
+    StructField("phone", StringType()),
+    StructField("address", StringType()),
+    StructField("segment", StringType()),
+    StructField("country", StringType()),
+    StructField("city", StringType()),
+    StructField("state", StringType()),
+    StructField("postal_code", StringType()),
+    StructField("region", StringType()),
+    StructField("_ingested_at", TimestampType()),
+])
+
+_SILVER_PROD_SCHEMA = StructType([
+    StructField("product_id", StringType()),
+    StructField("category", StringType()),
+    StructField("sub_category", StringType()),
+    StructField("product_name", StringType()),
+    StructField("state", StringType()),
+    StructField("price_per_product", DecimalType(10,3)),
+    StructField("_ingested_at", TimestampType()),
+])
+
+_TS = datetime(2026,1,1,0,0,0)
+
+def _silver_order(row_id=1, order_id="O-1", order_date=date(2017,3,15),
+                 customer_id="C-1", product_id="P-1", profit=Decimal("10.00")):
+    return (row_id, order_id, order_date, order_date, "Standard Class",
+            customer_id, product_id, 1, Decimal("100.00"),
+            Decimal("0.0000"), profit, _TS)
+
+def _silver_customer(customer_id="C-1", customer_name="Jane Doe", country="USA"):
+    return (customer_id, customer_name, "j@x.com", "555", "addr", "Consumer",
+            country, "NYC", "NY", "10001", "East", _TS)
+
+def _silver_product(product_id="P-1", category="Furniture", sub_category="Chairs"):
+    return (product_id, category, sub_category, "Name", "NY", Decimal("10.000"), _TS)
+
+@test("build_enriched_orders fully populates joined columns when all keys match")
+def _():
+    orders    = spark.createDataFrame([_silver_order()], _SILVER_ORD_SCHEMA)
+    customers = spark.createDataFrame([_silver_customer()], _SILVER_CUST_SCHEMA)
+    products  = spark.createDataFrame([_silver_product()], _SILVER_PROD_SCHEMA)
+    out = build_enriched_orders(orders, customers, products).collect()[0]
+    assert out["customer_name"] == "Jane Doe", out["customer_name"]
+    assert out["country"] == "USA", out["country"]
+    assert out["category"] == "Furniture", out["category"]
+    assert out["sub_category"] == "Chairs", out["sub_category"]
+    assert out["order_year"] == 2017, out["order_year"]
+
+@test("build_enriched_orders preserves row with null customer match (left join)")
+def _():
+    orders    = spark.createDataFrame(
+        [_silver_order(customer_id="C-MISSING")], _SILVER_ORD_SCHEMA)
+    customers = spark.createDataFrame([_silver_customer(customer_id="C-1")], _SILVER_CUST_SCHEMA)
+    products  = spark.createDataFrame([_silver_product()], _SILVER_PROD_SCHEMA)
+    out = build_enriched_orders(orders, customers, products).collect()
+    assert len(out) == 1
+    assert out[0]["customer_name"] is None
+    assert out[0]["country"] is None
+    assert out[0]["category"] == "Furniture"
+
+@test("build_enriched_orders preserves row with null product match (left join)")
+def _():
+    orders    = spark.createDataFrame(
+        [_silver_order(product_id="P-MISSING")], _SILVER_ORD_SCHEMA)
+    customers = spark.createDataFrame([_silver_customer()], _SILVER_CUST_SCHEMA)
+    products  = spark.createDataFrame([_silver_product(product_id="P-1")], _SILVER_PROD_SCHEMA)
+    out = build_enriched_orders(orders, customers, products).collect()
+    assert len(out) == 1
+    assert out[0]["category"] is None
+    assert out[0]["sub_category"] is None
+    assert out[0]["customer_name"] == "Jane Doe"
+
+@test("build_enriched_orders row count invariant: enriched == orders")
+def _():
+    orders = spark.createDataFrame(
+        [_silver_order(row_id=i, customer_id=f"C-{i}") for i in range(1, 6)],
+        _SILVER_ORD_SCHEMA)
+    customers = spark.createDataFrame([], _SILVER_CUST_SCHEMA)
+    products  = spark.createDataFrame([], _SILVER_PROD_SCHEMA)
+    enriched = build_enriched_orders(orders, customers, products)
+    assert enriched.count() == orders.count() == 5
+
+@test("build_enriched_orders computes order_year across year boundary")
+def _():
+    orders = spark.createDataFrame(
+        [_silver_order(row_id=1, order_date=date(2016,12,31)),
+         _silver_order(row_id=2, order_date=date(2017,1,1))],
+        _SILVER_ORD_SCHEMA)
+    customers = spark.createDataFrame([_silver_customer()], _SILVER_CUST_SCHEMA)
+    products  = spark.createDataFrame([_silver_product()], _SILVER_PROD_SCHEMA)
+    years = {r["row_id"]: r["order_year"]
+             for r in build_enriched_orders(orders, customers, products).collect()}
+    assert years == {1: 2016, 2: 2017}, years
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
