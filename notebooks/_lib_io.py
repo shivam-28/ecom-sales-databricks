@@ -17,5 +17,13 @@ def write_delta(df, fq_table: str, mode: str = "overwrite", partition_by=None):
     writer = df.coalesce(1).write.format("delta").mode(mode)
     if partition_by:
         writer = writer.partitionBy(*partition_by)
-    writer.option("overwriteSchema", "true").saveAsTable(fq_table)
+    # Column mapping lets bronze preserve source column names that contain
+    # spaces or hyphens (e.g. "Row ID", "Sub-Category"). Required for bronze;
+    # harmless for silver/gold which already use snake_case.
+    (writer
+        .option("overwriteSchema", "true")
+        .option("delta.columnMapping.mode", "name")
+        .option("delta.minReaderVersion", "2")
+        .option("delta.minWriterVersion", "5")
+        .saveAsTable(fq_table))
     return spark.table(fq_table).count()
