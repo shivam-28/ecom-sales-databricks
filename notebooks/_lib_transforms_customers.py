@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # clean_customers transform
 # MAGIC Bronze → Silver: normalise customer names, types, dedupe, drop unusable rows.

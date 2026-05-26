@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # Silver: Orders Enriched
 # MAGIC Bronze orders -> cleaned -> joined with silver customers + products -> DQ gates.

@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # aggregate_profit transform
 # MAGIC silver_orders_enriched → gold_profit_aggregate (year × cat × sub × customer).

@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # Setup: create ecom_sales schema
 # MAGIC Run once before all other notebooks. Idempotent.

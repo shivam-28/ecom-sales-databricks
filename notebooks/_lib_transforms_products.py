@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # clean_products transform
 # MAGIC Bronze → Silver: normalise product names (NBSP), type the price, dedupe.

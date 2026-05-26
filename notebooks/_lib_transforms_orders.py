@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # clean_orders transform
 # MAGIC Bronze → silver_orders (intermediate, pre-enrich): parse dates, type numerics, round profit.

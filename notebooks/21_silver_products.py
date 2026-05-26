@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # Silver: Products
 # MAGIC Bronze -> cleaned & deduped products + DQ gates.

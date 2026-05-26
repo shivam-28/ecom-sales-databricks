@@ -1,5 +1,4 @@
 # Databricks notebook source
-# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # build_enriched_orders transform
 # MAGIC Joins silver orders with silver customers + silver products. Left joins
