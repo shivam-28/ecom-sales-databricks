@@ -1,4 +1,5 @@
 # Databricks notebook source
+# pyright: reportUndefinedVariable=false, reportUnusedImport=false
 # MAGIC %md
 # MAGIC # Unit test suite
 # MAGIC Run on Databricks. All fixtures built in-memory via spark.createDataFrame.

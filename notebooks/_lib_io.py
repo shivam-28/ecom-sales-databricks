@@ -1,4 +1,5 @@
 # Databricks notebook source
+# pyright: reportUndefinedVariable=false
 # MAGIC %md
 # MAGIC # Delta write helper
 # MAGIC Centralised write semantics so orchestrator notebooks don't duplicate boilerplate.
