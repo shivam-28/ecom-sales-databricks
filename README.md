@@ -78,23 +78,98 @@ DQ gates that warn only:
 
 ### 1. Profit by Year
 ```
-<paste SQL output 1>
+order_year | profit
+-----------+-----------
+2014       |  39,185.75
+2015       |  63,073.09
+2016       |  65,073.23
+2017       | 111,084.96
 ```
 
 ### 2. Profit by Year + Product Category
 ```
-<paste SQL output 2>
+order_year | category                   | profit
+-----------+----------------------------+----------
+2014       | (orphan/unmatched product) |    523.12
+2014       | Furniture                  | -5,331.04
+2014       | Office Supplies            | 22,500.32
+2014       | Technology                 | 21,493.35
+2015       | (orphan/unmatched product) |    583.16
+2015       | Furniture                  |  3,027.18
+2015       | Office Supplies            | 24,519.39
+2015       | Technology                 | 34,943.36
+2016       | (orphan/unmatched product) |    404.44
+2016       | Furniture                  |  6,889.50
+2016       | Office Supplies            | 34,555.53
+2016       | Technology                 | 23,223.76
+2017       | (orphan/unmatched product) |    488.51
+2017       | Furniture                  |  3,041.54
+2017       | Office Supplies            | 44,273.12
+2017       | Technology                 | 63,281.79
 ```
+*Rows showing `(orphan/unmatched product)` are orders whose `product_id` did not exist
+in `silver_products` — these are surfaced by `warn_orphans` and preserved per the DQ
+policy (losing rows silently would be a worse failure). 33 of 9,994 orders are orphans.*
 
 ### 3. Profit by Customer (top 10)
 ```
-<paste SQL output 3>
+customer_id | customer_name        | profit
+------------+----------------------+----------
+FH-14275    | Frank Hawley         | 13,400.32
+TC-20980    | Tamara Chand         |  8,981.32
+RB-19360    | Raymond Buch         |  6,976.36
+SC-20095    | Sanjit Chand         |  5,757.30
+HL-15040    | Hunter Lopez         |  5,622.43
+PR-18880    | Patrick Ryan         |  5,596.20
+AB-10105    | Adrian Barton        |  5,444.97
+TA-21385    | Tom Ashbrook         |  4,703.72
+CM-12385    | Christopher Martinez |  3,900.03
+PS-19045    | Penelope Sewall      |  3,183.77
 ```
 
 ### 4. Profit by Customer + Year (first 20)
 ```
-<paste SQL output 4>
+customer_id | customer_name   | order_year | profit
+------------+-----------------+------------+----------
+AA-10315    | Alex Avila      | 2014       |    280.68
+AA-10315    | Alex Avila      | 2015       |      7.00
+AA-10315    | Alex Avila      | 2016       |   -747.09
+AA-10315    | Alex Avila      | 2017       |     96.50
+AA-10375    | Allen Armold    | 2014       |     16.72
+AA-10375    | Allen Armold    | 2015       |     69.03
+AA-10375    | Allen Armold    | 2016       |    122.73
+AA-10375    | Allen Armold    | 2017       |     68.92
+AA-10480    | Andrew Allen    | 2014       |      9.89
+AA-10480    | Andrew Allen    | 2016       |    420.75
+AA-10480    | Andrew Allen    | 2017       |      5.44
+AA-10645    | Anna Andreadi   | 2014       |     77.64
+AA-10645    | Anna Andreadi   | 2015       |    439.31
+AA-10645    | Anna Andreadi   | 2016       |    334.63
+AA-10645    | Anna Andreadi   | 2017       |      6.22
+AB-10015    | Aaron Bergman   | 2014       |     12.82
+AB-10015    | Aaron Bergman   | 2016       |    116.86
+AB-10060    | Adam Bellavance | 2015       |      8.71
+AB-10060    | Adam Bellavance | 2016       |  1,568.05
+AB-10060    | Adam Bellavance | 2017       |    477.84
 ```
+
+## Row count summary (from a real run)
+
+| Table                       | Rows  | Notes                                              |
+|-----------------------------|-------|----------------------------------------------------|
+| `bronze_customers`          |   793 | 1 row dropped from source (794) — null/duplicate PK |
+| `bronze_orders`             | 9,994 | matches source exactly                             |
+| `bronze_products`           | 1,851 | matches source exactly                             |
+| `silver_customers`          |   793 | matches bronze                                     |
+| `silver_products`           | 1,818 | 33 rows dropped — null or duplicate `product_id`   |
+| `silver_orders_enriched`    | 9,994 | row-count invariant preserved (no orders dropped)  |
+| `gold_profit_aggregate`     | 8,129 | unique (year × cat × sub × customer) combinations  |
+
+## Unit test results
+
+`98_run_tests` runs **30 tests**: 5 DQ helpers + 6 customer + 4 product + 5 order +
+5 enrich + 3 aggregate + 1 end-to-end smoke. All pass on Databricks Runtime 14.3 LTS
+(verified on cluster `0422-082531-meygj4h9`).
 
 ## Assumptions
 
