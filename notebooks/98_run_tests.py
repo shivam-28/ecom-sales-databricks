@@ -82,10 +82,10 @@ def _():
 from pyspark.sql.types import StructType, StructField, StringType, TimestampType
 from datetime import datetime
 
-def _bronze_customer_row(customer_id="C-1", customer_name="Jane Doe", email="JANE@x.com",
-                        phone="555-1234", address="1 Main St", segment="Consumer",
-                        country="United States", city="NYC", state="NY",
-                        postal_code="10001", region="East"):
+def _bronze_customer_row(customer_id: "str | None" = "C-1", customer_name="Jane Doe",
+                        email="JANE@x.com", phone="555-1234", address="1 Main St",
+                        segment="Consumer", country="United States", city="NYC",
+                        state="NY", postal_code="10001", region="East"):
     return (customer_id, customer_name, email, phone, address, segment,
             country, city, state, postal_code, region, datetime(2026,1,1,0,0,0))
 
