@@ -396,6 +396,68 @@ def _():
 
 # COMMAND ----------
 
+# MAGIC %run ./_lib_transforms_aggregate
+
+# COMMAND ----------
+
+# MAGIC %md ## aggregate_profit tests
+
+# COMMAND ----------
+
+_ENRICHED_SCHEMA = StructType([
+    StructField("row_id", IntegerType()),
+    StructField("order_id", StringType()),
+    StructField("order_date", DateType()),
+    StructField("ship_date", DateType()),
+    StructField("ship_mode", StringType()),
+    StructField("customer_id", StringType()),
+    StructField("product_id", StringType()),
+    StructField("quantity", IntegerType()),
+    StructField("price", DecimalType(12,2)),
+    StructField("discount", DecimalType(5,4)),
+    StructField("profit", DecimalType(12,2)),
+    StructField("_ingested_at", TimestampType()),
+    StructField("customer_name", StringType()),
+    StructField("country", StringType()),
+    StructField("category", StringType()),
+    StructField("sub_category", StringType()),
+    StructField("order_year", IntegerType()),
+])
+
+def _enriched_row(row_id=1, customer_id="C-1", customer_name="Jane",
+                category="Furniture", sub_category="Chairs",
+                order_year=2017, profit=Decimal("10.00")):
+    return (row_id, "O-1", date(order_year,1,1), date(order_year,1,2),
+            "Std", customer_id, "P-1", 1, Decimal("100.00"),
+            Decimal("0.0000"), profit, _TS,
+            customer_name, "USA", category, sub_category, order_year)
+
+@test("aggregate_profit produces one row per (year, cat, sub, customer)")
+def _():
+    df = spark.createDataFrame([_enriched_row(profit=Decimal("10.00"))], _ENRICHED_SCHEMA)
+    out = aggregate_profit(df).collect()
+    assert len(out) == 1
+    assert float(out[0]["total_profit"]) == 10.00
+
+@test("aggregate_profit sums profits within the same (year, cat, sub, customer) group")
+def _():
+    df = spark.createDataFrame(
+        [_enriched_row(row_id=1, profit=Decimal("10.00")),
+         _enriched_row(row_id=2, profit=Decimal("20.00"))], _ENRICHED_SCHEMA)
+    out = aggregate_profit(df).collect()
+    assert len(out) == 1, len(out)
+    assert float(out[0]["total_profit"]) == 30.00, out[0]["total_profit"]
+
+@test("aggregate_profit handles decimal precision exactly: 0.10 + 0.20 = 0.30")
+def _():
+    df = spark.createDataFrame(
+        [_enriched_row(row_id=1, profit=Decimal("0.10")),
+         _enriched_row(row_id=2, profit=Decimal("0.20"))], _ENRICHED_SCHEMA)
+    total = aggregate_profit(df).collect()[0]["total_profit"]
+    assert total == Decimal("0.30"), total
+
+# COMMAND ----------
+
 # MAGIC %md ## Results
 
 # COMMAND ----------
