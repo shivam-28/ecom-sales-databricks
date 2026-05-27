@@ -197,8 +197,7 @@ ecom-sales-databricks/
 ├── README.md
 ├── docs/
 │   ├── architecture.md                        # Mermaid diagrams
-│   ├── workflow.json                          # Databricks Workflow DAG
-│   └── superpowers/                           # spec + plan history
+│   └── workflow.json                          # Databricks Workflow DAG
 └── notebooks/
     ├── _lib_*.py                              # shared via %run
     ├── 00_setup_schema.py
